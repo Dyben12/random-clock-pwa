@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0C1118">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="随机时钟">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="随机时钟">
+  <meta name="description" content="把等待交给随机：隐藏倒计时，到点显示随机时长并响铃一次。">
+  <title>随机时钟</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-state="home">
+  <div class="ambient ambient-mint" aria-hidden="true"></div>
+  <div class="ambient ambient-gold" aria-hidden="true"></div>
+
+  <main class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="./assets/icon-192.png" alt="">
+        </div>
+        <div class="brand-copy">
+          <h1>随机时钟</h1>
+          <p>把一段未知的时间，交给随机</p>
+        </div>
+      </div>
+      <div class="state-pill" id="statePill">
+        <span class="state-dot" aria-hidden="true"></span>
+        <span id="statePillText">就绪</span>
+      </div>
+    </header>
+
+    <section id="homeView" class="view home-view" aria-label="设置">
+      <div class="section-head">
+        <span class="section-index">01</span>
+        <h2>时间范围</h2>
+        <span class="section-side">点击数字可编辑</span>
+      </div>
+
+      <div class="range-grid">
+        <section class="card time-card" aria-labelledby="lowerLabel">
+          <div class="time-card-top">
+            <span class="accent-dot mint" aria-hidden="true"></span>
+            <span id="lowerLabel">时间下限</span>
+            <span class="mini-code" aria-hidden="true">FROM</span>
+          </div>
+          <div class="time-readout" role="group" aria-labelledby="lowerLabel">
+            <input class="time-part" id="lowerH" data-bound="lower" data-part="h" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="00" aria-label="时间下限的小时" enterkeyhint="done">
+            <span class="colon" aria-hidden="true">:</span>
+            <input class="time-part" id="lowerM" data-bound="lower" data-part="m" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="05" aria-label="时间下限的分钟" enterkeyhint="done">
+            <span class="colon" aria-hidden="true">:</span>
+            <input class="time-part" id="lowerS" data-bound="lower" data-part="s" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="00" aria-label="时间下限的秒" enterkeyhint="done">
+          </div>
+          <div class="time-card-bottom">
+            <span class="micro-hint">±1 秒循环</span>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-adjust="lower" data-delta="-1" aria-label="时间下限减少 1 秒">−</button>
+              <button class="step-btn" type="button" data-adjust="lower" data-delta="1" aria-label="时间下限增加 1 秒">＋</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card time-card" aria-labelledby="upperLabel">
+          <div class="time-card-top">
+            <span class="accent-dot gold" aria-hidden="true"></span>
+            <span id="upperLabel">时间上限</span>
+            <span class="mini-code" aria-hidden="true">TO</span>
+          </div>
+          <div class="time-readout" role="group" aria-labelledby="upperLabel">
+            <input class="time-part" id="upperH" data-bound="upper" data-part="h" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="00" aria-label="时间上限的小时" enterkeyhint="done">
+            <span class="colon" aria-hidden="true">:</span>
+            <input class="time-part" id="upperM" data-bound="upper" data-part="m" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="15" aria-label="时间上限的分钟" enterkeyhint="done">
+            <span class="colon" aria-hidden="true">:</span>
+            <input class="time-part" id="upperS" data-bound="upper" data-part="s" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="00" aria-label="时间上限的秒" enterkeyhint="done">
+          </div>
+          <div class="time-card-bottom">
+            <span class="micro-hint">±1 秒循环</span>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-adjust="upper" data-delta="-1" aria-label="时间上限减少 1 秒">−</button>
+              <button class="step-btn" type="button" data-adjust="upper" data-delta="1" aria-label="时间上限增加 1 秒">＋</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="range-meta">
+        <div class="range-copy">
+          <span class="accent-dot mint tiny" aria-hidden="true"></span>
+          <span id="rangeSummary">范围约 10 分 · 每一秒等概率</span>
+        </div>
+        <span class="badge" id="wrapBadge" hidden>跨越午夜</span>
+      </div>
+
+      <div class="section-head sound-head">
+        <span class="section-index">02</span>
+        <h2>铃声</h2>
+        <button class="text-button" id="restoreSoundBtn" type="button" hidden>恢复默认</button>
+      </div>
+
+      <section class="card sound-card" aria-label="铃声设置">
+        <div class="sound-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M9.7 17.3V6.9l8.1-1.7v9.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7.2" cy="17.8" r="2.5" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="15.8" cy="15.8" r="2.5" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </div>
+        <div class="sound-copy">
+          <strong id="soundName">暮光风铃</strong>
+          <span id="soundMeta">内置铃声 · MP3</span>
+        </div>
+        <div class="sound-actions">
+          <button class="mini-btn" id="previewBtn" type="button">试听</button>
+          <button class="mini-btn accent" id="changeSoundBtn" type="button">更换</button>
+        </div>
+        <input class="file-input" id="soundFile" type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav" tabindex="-1" aria-hidden="true">
+      </section>
+
+      <button class="cta" id="startBtn" type="button">开始随机倒计时</button>
+      <p class="status-note" id="homeStatus" role="status" aria-live="polite">倒计时全程隐藏 · 到点响铃一次</p>
+      <p class="foreground-note">请保持页面在前台；iOS 可能会暂停锁屏或后台中的网页计时。</p>
+      <p class="install-tip" id="installTip" hidden>在 Safari 中点击分享，再选“添加到主屏幕”。</p>
+    </section>
+
+    <section id="runView" class="view stage-view" aria-label="随机计时中" hidden>
+      <div class="stage">
+        <div class="orb is-running" aria-hidden="true">
+          <span class="orb-aura"></span>
+          <span class="orb-ring ring-outer"></span>
+          <span class="orb-ring ring-dashed"></span>
+          <span class="orb-ring ring-inner"></span>
+          <span class="orb-ripple"></span>
+          <span class="orb-ripple delay-one"></span>
+          <span class="orb-ripple delay-two"></span>
+          <span class="orb-arc"></span>
+          <span class="orb-spark spark-one"></span>
+          <span class="orb-spark spark-two"></span>
+          <span class="orb-content">
+            <span class="orb-glyph">?</span>
+            <span class="orb-caption">UNKNOWN</span>
+          </span>
+        </div>
+        <h2 class="state-title">随机计时中</h2>
+        <p class="state-sub">剩余时间被藏起来了，请耐心等待</p>
+        <span class="hint-pill">到点只响铃一次</span>
+        <button class="ghost-btn" id="cancelBtn" type="button">取消计时</button>
+        <p class="state-footnote">计时进行中 · 请保持此页面在前台</p>
+      </div>
+    </section>
+
+    <section id="ringView" class="view stage-view is-warm" aria-label="计时结束" hidden>
+      <div class="stage">
+        <div class="orb is-ringing" aria-hidden="true">
+          <span class="orb-aura"></span>
+          <span class="orb-ring ring-outer"></span>
+          <span class="orb-ring ring-dashed"></span>
+          <span class="orb-ring ring-inner"></span>
+          <span class="orb-ripple"></span>
+          <span class="orb-ripple delay-one"></span>
+          <span class="orb-ripple delay-two"></span>
+          <span class="orb-arc"></span>
+          <span class="orb-spark spark-one"></span>
+          <span class="orb-spark spark-two"></span>
+          <span class="orb-content">
+            <span class="orb-glyph note-glyph">♪</span>
+            <span class="orb-caption">TIME'S UP</span>
+          </span>
+        </div>
+        <h2 class="state-title warm">时间到</h2>
+        <div class="duration-pill">
+          <span>本次随机时长</span>
+          <strong id="finalDuration">00:00:00</strong>
+        </div>
+        <p class="state-sub ring-status" id="ringStatus">铃声播放中（仅一次）</p>
+        <div class="ring-actions">
+          <button class="ghost-btn" id="againBtn" type="button">再随机一次</button>
+          <button class="cta compact" id="stopRingBtn" type="button">停止响铃</button>
+        </div>
+        <p class="state-footnote">铃声只播放一次 · 按 Esc 关闭</p>
+      </div>
+    </section>
+
+    <footer class="app-footer" aria-hidden="true">
+      <span>RANDOM CLOCK</span>
+      <span id="footerHint">设置会自动保存</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="a11yAnnouncer" aria-live="polite" aria-atomic="true"></div>
+  <noscript>
+    <div class="noscript">需要启用 JavaScript 才能使用随机时钟。</div>
+  </noscript>
+  <script src="./core.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
